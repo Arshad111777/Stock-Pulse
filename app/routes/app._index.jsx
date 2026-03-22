@@ -1,13 +1,17 @@
 import { useEffect } from "react";
-import { useFetcher } from "react-router";
+import { useFetcher, useLoaderData } from "react-router";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
+import { getLowStock  } from "../utils/store";
+
 
 export const loader = async ({ request }) => {
   await authenticate.admin(request);
 
-  return null;
+  return {
+    items: getLowStock(),
+  };
 };
 
 export const action = async ({ request }) => {
@@ -127,6 +131,7 @@ export const action = async ({ request }) => {
 };
 
 export default function Index() {
+  const { items } = useLoaderData();
   const fetcher = useFetcher();
   const shopify = useAppBridge();
   const isLoading =
@@ -321,6 +326,35 @@ export default function Index() {
             </s-link>
           </s-list-item>
         </s-unordered-list>
+      </s-section>
+
+       <s-section heading="Low Stock Alerts">
+        {items.length === 0 ? (
+          <s-paragraph>No low stock alerts</s-paragraph>
+        ) : (
+          <s-box>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr>
+                  <th style={{ textAlign: "left", padding: "8px" }}>
+                    Product ID
+                  </th>
+                  <th style={{ textAlign: "left", padding: "8px" }}>
+                    Stock
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item, index) => (
+                  <tr key={index}>
+                    <td style={{ padding: "8px" }}>{item.id}</td>
+                    <td style={{ padding: "8px" }}>{item.stock}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </s-box>
+        )}
       </s-section>
     </s-page>
   );
