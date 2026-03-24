@@ -24,6 +24,10 @@ api_version = "2026-04"
   topics = ["inventory_levels/update"]
   uri = "/webhooks/inventory"
 
+  [[webhooks.subscriptions]]
+  topics = ["products/update"]
+  uri = "/webhooks/product-update"
+
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
@@ -55,3 +59,11 @@ required = true
 [metaobjects.app.example.fields.description]
 name = "Description"
 type = "multi_line_text_field"
+
+[product.metafields.custom.low_stock_threshold]
+type = "number_integer"
+name = "Low stock alert limit"
+description = "Set minimum stock level before alerts are triggered"
+
+  [product.metafields.custom.low_stock_threshold.access]
+  admin = "merchant_read_write"

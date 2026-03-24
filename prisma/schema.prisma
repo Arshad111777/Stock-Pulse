@@ -32,3 +32,16 @@ model Session {
   refreshToken        String?
   refreshTokenExpires DateTime?
 }
+
+
+model LowStock {
+  id        String   @id @default(cuid())
+  productId String   @unique
+  title     String
+  variant   String   // 👈 NEW
+  image     String   // 👈 NEW
+  stock     Int
+  shop      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

@@ -4,14 +4,14 @@ import { useAppBridge } from "@shopify/app-bridge-react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import { getLowStock  } from "../utils/store";
+import db from "../db.server";
 
 
 export const loader = async ({ request }) => {
   await authenticate.admin(request);
+  const items = await db.lowStock.findMany();
 
-  return {
-    items: getLowStock(),
-  };
+  return { items };
 };
 
 export const action = async ({ request }) => {
@@ -131,9 +131,32 @@ export const action = async ({ request }) => {
 };
 
 export default function Index() {
-  const { items } = useLoaderData();
-  const fetcher = useFetcher();
   const shopify = useAppBridge();
+  // const { items } = useLoaderData();
+  
+  // ? for live tracking low stock
+  
+  const loaderData = useLoaderData();
+const fetcher = useFetcher();
+
+const data = fetcher.data || loaderData || {};
+const items = data.items || [];
+
+console.log("Items: 🪲", items);
+
+//   const loaderData = useLoaderData();
+//   const fetcher = useFetcher();
+
+// const loaderItems = loaderData?.items || [];
+// const fetcherItems = fetcher.data?.items;
+
+// // ❗ priority logic
+// const items =
+//   fetcherItems && fetcherItems.length > 0
+//     ? fetcherItems
+//     : loaderItems;
+
+
   const isLoading =
     ["loading", "submitting"].includes(fetcher.state) &&
     fetcher.formMethod === "POST";
@@ -144,6 +167,17 @@ export default function Index() {
     }
   }, [fetcher.data?.product?.id, shopify]);
   const generateProduct = () => fetcher.submit({}, { method: "POST" });
+
+  // ? for static tracking low stock at the time of page load
+
+  // useEffect(() =>{
+  //   const interval = setInterval(() => {
+  //     fetcher.load('/app');
+  //   }, 3000); // 3 sec
+
+  //   return () => clearInterval(interval);
+  // },[])
+
 
   return (
     <s-page heading="Shopify app template">
@@ -345,13 +379,36 @@ export default function Index() {
                 </tr>
               </thead>
               <tbody>
-                {items.map((item, index) => (
-                  <tr key={index}>
-                    <td style={{ padding: "8px" }}>{item.id}</td>
-                    <td style={{ padding: "8px" }}>{item.stock}</td>
-                  </tr>
-                ))}
-              </tbody>
+  {items.map((item, index) => (
+    <tr key={index}>
+      <td style={{ padding: "8px" }}>
+        <img
+          src={item.image}
+          width="50"
+          height="50"
+          style={{ borderRadius: "6px" }}
+          alt={item.title}
+        />
+      </td>
+
+      <td style={{ padding: "8px" }}>
+        {item.title}
+        <br />
+        <small style={{ color: "#666" }}>
+          {item.variant}
+        </small>
+      </td>
+
+      <td style={{
+  padding: "8px",
+  color: item.stock <= 2 ? "red" : "orange",
+  fontWeight: "bold"
+}}>
+  {item.stock}
+</td>
+    </tr>
+  ))}
+</tbody>
             </table>
           </s-box>
         )}
