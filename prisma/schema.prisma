@@ -38,10 +38,13 @@ model LowStock {
   id        String   @id @default(cuid())
   productId String   @unique
   title     String
-  variant   String   // 👈 NEW
-  image     String   // 👈 NEW
+  variant   String
+  image     String
   stock     Int
   shop      String
+
+  lastEmailSentAt DateTime?   // ✅ ADD THIS
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

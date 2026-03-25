@@ -21,13 +21,16 @@ api_version = "2026-04"
   uri = "/webhooks/app/scopes_update"
 
   [[webhooks.subscriptions]]
+  topics = ["products/update"]
+  uri = "/webhooks/product-update"
+
+  [[webhooks.subscriptions]]
   topics = ["inventory_levels/update"]
   uri = "/webhooks/inventory"
 
   [[webhooks.subscriptions]]
-  topics = ["products/update"]
+  topics = ["products/create"]
   uri = "/webhooks/product-update"
-
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes

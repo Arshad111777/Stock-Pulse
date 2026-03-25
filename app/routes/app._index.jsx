@@ -170,13 +170,6 @@ console.log("Items: 🪲", items);
 
   // ? for static tracking low stock at the time of page load
 
-  // useEffect(() =>{
-  //   const interval = setInterval(() => {
-  //     fetcher.load('/app');
-  //   }, 3000); // 3 sec
-
-  //   return () => clearInterval(interval);
-  // },[])
 
 
   return (

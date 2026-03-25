@@ -1,5 +1,6 @@
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
+import { sendEmail } from "../utils/sendEmail";
 
 export const action = async ({ request }) => {
   const { payload, shop, admin } = await authenticate.webhook(request);
@@ -57,34 +58,83 @@ metafields(first: 10) {
 const thresholdField = metafields.find(
   (m) =>
     m.node.key === "low_stock_threshold" &&
-    m.node.namespace.includes("custom")
+    m.node.namespace === "app--337203855361--custom"
 );
 
-const threshold = thresholdField
+const threshold = thresholdField?.node?.value
   ? parseInt(thresholdField.node.value)
   : 5;
 
-console.log("🚀 FINAL Threshold:", threshold);
+  console.log("📦 Webhook:", productId, title, variantTitle, stock, "Threshold:", threshold);
 
-  if (stock < threshold) {
-    await db.lowStock.upsert({
-      where: { productId },
-      update: {
-        stock,
-        title,
-        variant: variantTitle,
-        image,
-      },
-      create: {
-        productId,
-        stock,
-        title,
-        variant: variantTitle,
-        image,
-        shop,
-      },
-    });
+if (stock < threshold) {
+  // 🔍 existing record check
+  const existing = await db.lowStock.findUnique({
+    where: { productId },
+  });
+
+  const now = new Date();
+  let shouldSendEmail = false;
+
+  if (!existing?.lastEmailSentAt) {
+    shouldSendEmail = true;
   } else {
+    const diff =
+      (now - new Date(existing.lastEmailSentAt)) / 1000;
+
+    if (diff > 3600) { // 1 hour
+      shouldSendEmail = true;
+    }
+  }
+
+  // 🔥 DB update
+  await db.lowStock.upsert({
+    where: { productId },
+    update: {
+      stock,
+      title,
+      variant: variantTitle,
+      image,
+      lastEmailSentAt: shouldSendEmail
+        ? now
+        : existing?.lastEmailSentAt,
+    },
+    create: {
+      productId,
+      stock,
+      title,
+      variant: variantTitle,
+      image,
+      shop,
+      lastEmailSentAt: shouldSendEmail ? now : null,
+    },
+  });
+
+  // 📧 EMAIL SEND
+  if (shouldSendEmail) {
+    const shopRes = await admin.graphql(`
+      query {
+        shop {
+          email
+        }
+      }
+    `);
+
+    const shopJson = await shopRes.json();
+    const storeEmail = shopJson?.data?.shop?.email;
+
+    await sendEmail({
+      to: storeEmail,
+      subject: `⚠️ Low Stock: ${title}`,
+      html: `
+        <h2>Low Stock Alert 🚨</h2>
+        <p><b>Product:</b> ${title}</p>
+        <p><b>Variant:</b> ${variantTitle}</p>
+        <p><b>Stock:</b> ${stock}</p>
+      `,
+    });
+  }
+} else {
     await db.lowStock.deleteMany({
       where: { productId },
     });

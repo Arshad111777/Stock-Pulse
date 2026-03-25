@@ -51,15 +51,15 @@ export const action = async ({ request }) => {
 
   const metafields = product?.metafields?.edges || [];
 
-  const thresholdField = metafields.find(
-    (m) =>
-      m.node.key === "low_stock_threshold" &&
-      m.node.namespace.includes("custom")
-  );
+const thresholdField = metafields.find(
+  (m) =>
+    m.node.key === "low_stock_threshold" &&
+    m.node.namespace === "app--337203855361--custom"
+);
 
-  const threshold = thresholdField
-    ? parseInt(thresholdField.node.value)
-    : 5;
+const threshold = thresholdField?.node?.value
+  ? parseInt(thresholdField.node.value)
+  : 5;
 
   for (const v of product.variants.edges) {
     const variant = v.node;
